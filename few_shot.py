@@ -1,0 +1,43 @@
+import pandas as pd
+import json
+
+class FewShotStorys:
+    def __init__(self, file_path="data/processed_storys.json"):
+        self.df = None
+        self.unique_tags = None
+        self.load_storys(file_path)
+
+    def load_storys(self, file_path):
+        with open(file_path, encoding="utf-8") as f:
+            storys = json.load(f)
+            self.df = pd.json_normalize(storys)
+            self.df['length'] = self.df['line_count'].apply(self.categorize_length)
+            # collect unique tags
+            all_tags = self.df['tags'].apply(lambda x: x).sum()
+            self.unique_tags = list(set(all_tags))
+
+    def get_filtered_storys(self, length, language, tag):
+        df_filtered = self.df[
+            (self.df['tags'].apply(lambda tags: tag in tags)) &  # Tags contain 'Influencer'
+            (self.df['language'] == language) &  # Language is 'English'
+            (self.df['length'] == length)  # Line count is less than 5
+        ]
+        return df_filtered.to_dict(orient='records')
+
+    def categorize_length(self, line_count):
+        if line_count < 5:
+            return "Short"
+        elif 5 <= line_count <= 10:
+            return "Medium"
+        else:
+            return "Long"
+
+    def get_tags(self):
+        return self.unique_tags
+
+
+if __name__ == "__main__":
+    fs = FewShotStorys()
+    # print(fs.get_tags())
+    storys = fs.get_filtered_storys("Medium","Italian","Job Search")
+    print(storys)
